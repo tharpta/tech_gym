@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your QR Code</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        .qr-container {
+            max-width: 400px;
+            margin: 2rem auto;
+            text-align: center;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .qr-code {
+            margin: 2rem 0;
+        }
+        .expiry {
+            color: #666;
+            margin-top: 1rem;
+        }
+        .price {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin: 1rem 0;
+        }
+        .nav-link {
+            color: #007bff;
+            text-decoration: none;
+            margin-top: 1rem;
+            display: inline-block;
+        }
+        .status {
+            margin-top: 1rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+            display: none;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="qr-container">
+            <h2>Your QR Code</h2>
+            {{if .ActiveVisit}}
+            <div class="alert alert-info">
+                <p>You are currently checked in. Use this QR code to check out.</p>
+            </div>
+            {{else}}
+            <div class="alert alert-info">
+                <p>Use this QR code to check in.</p>
+            </div>
+            {{end}}
+            <div class="qr-code">
+                <img src="{{.QRCode}}" alt="QR Code">
+            </div>
+            <div class="price">
+                Price: ${{.Price}}
+            </div>
+            <div class="expiry">
+                Valid until: {{.Expiry}}
+            </div>
+            <div id="status" class="status"></div>
+            <a href="/" class="nav-link">Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        // Function to refresh QR code
+        function refreshQRCode() {
+            fetch('/generateQR', {
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.qrCode) {
+                        document.querySelector('.qr-code img').src = data.qrCode;
+                        document.querySelector('.expiry').textContent = 'Valid until: ' + data.expiry;
+                        document.querySelector('.price').textContent = 'Price: $' + data.price;
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Poll for QR code status every 2 seconds
+        function pollStatus() {
+            fetch('/check-qr-status?qr_code={{.QRToken}}')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.scanned) {
+                        const status = document.getElementById('status');
+                        status.className = 'status success';
+                        status.style.display = 'block';
+                        status.textContent = 'QR Code successfully scanned! You may now enter.';
+                        // Stop both polling intervals once scanned
+                        clearInterval(pollInterval);
+                        clearInterval(refreshInterval);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Set up polling intervals
+        const pollInterval = setInterval(pollStatus, 2000);
+        const refreshInterval = setInterval(refreshQRCode, 60000); // Refresh every minute
+    </script>
+</body>
+</html>

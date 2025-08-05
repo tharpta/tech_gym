@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Gym - Home</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .qr-container {
+            max-width: 400px;
+            margin: 2rem auto;
+            text-align: center;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: white;
+        }
+        .qr-code {
+            margin: 2rem auto;
+            width: 256px;
+            height: 256px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .qr-code img {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+        .expiry {
+            color: #666;
+            margin-top: 1rem;
+        }
+        .price {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin: 1rem 0;
+        }
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .nav-links a {
+            margin-left: 15px;
+            text-decoration: none;
+            color: #333;
+        }
+        .nav-links a:hover {
+            color: #007bff;
+        }
+        .user-info {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .gym-status {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e9ecef;
+            border-radius: 8px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+        }
+        .active-visit {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #c3e6cb;
+            border-radius: 4px;
+        }
+        .pending-visit {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #ffeeba;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-bar">
+            <h1>Tech Gym</h1>
+            <div class="nav-links">
+                {{if .User}}
+                    <a href="/select_gym">Change Gym</a>
+                    <a href="/logout">Logout</a>
+                {{else}}
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
+                {{end}}
+            </div>
+        </div>
+
+        {{if .User}}
+            <div class="user-info">
+                <h2>Welcome, {{.User.Email}}</h2>
+                {{if .User.SelectedGym}}
+                    <div class="gym-status">
+                        <h3>Current Gym: {{.User.SelectedGym.Name}}</h3>
+                        <p>Current Occupancy: {{.User.SelectedGym.CurrentOccupancy}}/{{.User.SelectedGym.MaxCapacity}}</p>
+                        <p>Current Price: ${{.User.SelectedGym.GetCurrentPrice}}</p>
+                        {{if .Error}}
+                        <div class="error-message">
+                            {{.Error}}
+                        </div>
+                        {{end}}
+                        {{if .ActiveVisit}}
+                        <div class="active-visit">
+                            <p><strong>You are currently checked into this gym</strong></p>
+                            <p>Check-in time: {{.ActiveVisit.CheckInTime.Format "Jan 02, 2006 15:04:05"}}</p>
+                        </div>
+                        {{else if .UnscannedVisit}}
+                        <div class="pending-visit">
+                            <p><strong>You have a pending QR code that hasn't been scanned yet</strong></p>
+                            <p>Generated at: {{.UnscannedVisit.CheckInTime.Format "Jan 02, 2006 15:04:05"}}</p>
+                            <p>Expires at: {{.UnscannedVisit.QRExpiry.Format "Jan 02, 2006 15:04:05"}}</p>
+                        </div>
+                        {{end}}
+                        <div class="qr-container">
+                            {{if .ActiveVisit}}
+                            <div class="alert alert-info">
+                                <p>You are currently checked in. Use your QR code to check out.</p>
+                            </div>
+                            {{else}}
+                            <div class="alert alert-info">
+                                <p>Use your QR code to check in.</p>
+                            </div>
+                            {{end}}
+                            <div class="qr-code">
+                                <!-- Debug info -->
+                                {{if .QRCode}}
+                                <p>QR Code data available ({{len .QRCode}} bytes)</p>
+                                <img 
+                                    src="{{.QRCode}}" 
+                                    alt="QR Code" 
+                                    style="max-width: 256px; width: 100%; height: auto; display: block; margin: 1rem auto;"
+                                    onerror="console.error('QR code failed to load:', this.src); this.style.border='2px solid red'"
+                                >
+                                {{else}}
+                                <p>No QR Code data</p>
+                                {{end}}
+                            </div>
+                            <div class="price">
+                                Current Price: ${{.CurrentPrice}}
+                            </div>
+                            <div class="expiry">
+                                Valid until: {{.QRExpiry}}
+                            </div>
+                            {{if .User.IsAdmin}}
+                            <div class="action-buttons mt-3">
+                                <a href="/scan-qr" class="btn btn-secondary">Scan QR Code (Staff Only)</a>
+                            </div>
+                            {{end}}
+                        </div>
+                    </div>
+                {{else}}
+                    <p>No gym selected. <a href="/select_gym">Select a gym</a> to get started!</p>
+                {{end}}
+            </div>
+        {{else}}
+            <div class="user-info">
+                <h2>Welcome to Tech Gym</h2>
+                <p>Please <a href="/login">login</a> or <a href="/register">register</a> to get started!</p>
+            </div>
+        {{end}}
+    </div>
+
+    <script>
+        // Function to refresh QR code
+        function refreshQRCode() {
+            console.log('Refreshing QR code...');
+            fetch('/generateQR', {
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Received QR data:', {
+                        qrLength: data.QRCode ? data.QRCode.length : 0,
+                        qrPrefix: data.QRCode ? data.QRCode.substring(0, 50) : 'none',
+                        expiry: data.QRExpiry,
+                        price: data.CurrentPrice
+                    });
+                    if (data.QRCode) {
+                        const img = document.querySelector('.qr-code img');
+                        img.onload = () => console.log('QR code image loaded successfully');
+                        img.onerror = (e) => console.error('QR code image failed to load:', e);
+                        img.src = data.QRCode;
+                        document.querySelector('.expiry').textContent = 'Valid until: ' + data.QRExpiry;
+                        document.querySelector('.price').textContent = 'Current Price: $' + data.CurrentPrice;
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Set up refresh interval
+        const refreshInterval = setInterval(refreshQRCode, 60000); // Refresh every minute
+    </script>
+</body>
+</html>

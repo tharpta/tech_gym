@@ -1,0 +1,15 @@
+#longest visit
+shortest visit
+#average visit time
+#average arrival time
+#Average time per machine
+#TIme per machine
+#Time inbetween sets
+#Time inbetween visits
+#Most frequent machine
+#Most frequent day visited
+#Least frequent machine visited.
+#Machine Type
+#Repititions on the machine
+#Average Cost per visit
+#Fines
